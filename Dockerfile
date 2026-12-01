@@ -10,7 +10,6 @@ ENV NODE_ENV=production \
     NODE_OPTIONS="--max-old-space-size=256" \
     STATE_PATH=/data/state.json
 RUN mkdir -p /data
-VOLUME /data
 EXPOSE 4733
 
 HEALTHCHECK --interval=60s --timeout=5s --start-period=10s \
