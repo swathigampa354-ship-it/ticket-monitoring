@@ -1,0 +1,14 @@
+node_modules
+.git
+.github
+.env
+.env.*
+!.env.example
+state.json
+state.local.json
+data
+logs
+test
+docs
+*.md
+!README.md

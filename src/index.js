@@ -173,13 +173,33 @@ function startStatusServer(cfg) {
       };
       if (url.searchParams.get("force") === "1") {
         // Side-effect-free: no state writes, no notifications.
+        // Optional query overrides (?date=YYYY-MM-DD, ?districtContentId=..., ?bmsEventCode=..., ?cityKey=..., ?regionCode=..., ?regionSlug=..., ?anyFormat=1)
+        const qDate = url.searchParams.get("date") || cfg.targetDate;
+        const anyFmt = url.searchParams.get("anyFormat") === "1";
+        out.liveDate = qDate;
         out.live = {};
         for (const p of cfg.providers) {
+          const eff = { ...p };
+          if (p.key === "district") {
+            if (url.searchParams.get("districtContentId")) eff.contentId = url.searchParams.get("districtContentId");
+            if (url.searchParams.has("districtMovieCode")) eff.movieCode = url.searchParams.get("districtMovieCode");
+            if (url.searchParams.get("cityKey")) eff.cityKey = url.searchParams.get("cityKey");
+            if (url.searchParams.get("lat")) eff.lat = url.searchParams.get("lat");
+            if (url.searchParams.get("lng")) eff.lng = url.searchParams.get("lng");
+            if (url.searchParams.has("venueId")) eff.venueId = url.searchParams.get("venueId");
+            if (anyFmt) { eff.formatTag = ""; eff.formatMatch = ""; }
+          } else if (p.key === "bookmyshow") {
+            if (url.searchParams.get("bmsEventCode")) eff.eventCode = url.searchParams.get("bmsEventCode");
+            if (url.searchParams.get("regionCode")) eff.regionCode = url.searchParams.get("regionCode");
+            if (url.searchParams.get("regionSlug")) eff.regionSlug = url.searchParams.get("regionSlug");
+            if (url.searchParams.has("venueId")) eff.venueId = url.searchParams.get("venueId");
+            if (anyFmt) { eff.formatMatch = ""; }
+          }
           try {
-            const r = await p.module.check(cfg, p, cfg.targetDate);
+            const r = await p.module.check(cfg, eff, qDate);
             out.live[p.key] = r.kind === "open"
-              ? { kind: "open", ...p.module.extract(r.data, cfg, p) }
-              : { kind: "closed" };
+              ? { kind: "open", ...p.module.extract(r.data, cfg, eff) }
+              : { kind: "closed", ...(r.note ? { note: r.note } : {}) };
           } catch (err) {
             out.live[p.key] = { kind: "error", reason: String(err.message ?? err) };
           }
